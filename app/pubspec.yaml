@@ -37,6 +37,12 @@ dependencies:
   flutter_riverpod: ^3.4.2
   go_router: ^17.4.0
 
+  # Connection setup (§ 2.1): HTTP transport, secure credential storage, and
+  # MD5 token hashing for the Subsonic/OpenSubsonic authentication scheme.
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.4
+  crypto: ^3.0.6
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

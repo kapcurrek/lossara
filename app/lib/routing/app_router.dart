@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../features/connection/connection_screen.dart';
 import '../shell/app_shell.dart';
 import '../ui/screens/home_screen.dart';
 import '../ui/screens/library_screen.dart';
@@ -15,6 +16,11 @@ import '../ui/screens/settings_screen.dart';
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
   routes: [
+    // Full-screen connection setup, outside the persistent navigation shell.
+    GoRoute(
+      path: '/connect',
+      builder: (context, state) => const ConnectionScreen(),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
           AppShell(navigationShell: navigationShell),
