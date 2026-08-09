@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2026-08-09
 
+### Added
+
+- Home album artwork is now delivered through the Navidrome `getCoverArt`
+  endpoint with a server-side `size` request instead of full-resolution
+  originals, and is disk-cached on device. Authenticated cover-art URL and
+  cache-key construction is centralized in the data layer
+  (`CoverArtUriBuilder` / `CoverArtRef`); the Home grid never assembles
+  Subsonic parameters itself. Each cell shows a neutral placeholder while
+  loading and a safe fallback on error, so the grid never collapses.
+
+### Fixed
+
+- Home cover art no longer reloads when the viewport, breakpoint, or device
+  changes. Home now uses one canonical `home-512` artwork variant for every
+  breakpoint and device, with a stable, secret-free disk cache key
+  (`<server>:cover-art:<coverArtId>:home-512`) derived only from server
+  identity, cover id, and the fixed variant label. Because the key excludes
+  the rotating auth token, salt, password, URL, and any live width/DPR/pixel
+  size, a fresh auth token or a layout change no longer causes a cache miss
+  and re-download.
+
+### Security
+
+- Cover-art cache keys, logs, and error messages never contain the
+  authenticated URL, Subsonic token, salt, or password.
+
+## 2026-08-09
+
 ### Fixed
 
 - Connection setup no longer hangs on "Test connection": the form now always
