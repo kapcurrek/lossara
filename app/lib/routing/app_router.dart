@@ -1,0 +1,54 @@
+import 'package:go_router/go_router.dart';
+
+import '../shell/app_shell.dart';
+import '../ui/screens/home_screen.dart';
+import '../ui/screens/library_screen.dart';
+import '../ui/screens/search_screen.dart';
+import '../ui/screens/settings_screen.dart';
+
+/// The single `GoRouter` instance for the Lossara app shell.
+///
+/// A [StatefulShellRoute.indexedStack] keeps one persistent shell around the
+/// four top-level branches (Home, Search, Library, Settings) so navigation
+/// swaps screen content without rebuilding the shell or losing branch state.
+/// No route fetches data or touches Navidrome at this stage.
+final GoRouter appRouter = GoRouter(
+  initialLocation: '/',
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          AppShell(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/search',
+              builder: (context, state) => const SearchScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/library',
+              builder: (context, state) => const LibraryScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/settings',
+              builder: (context, state) => const SettingsScreen(),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+);
