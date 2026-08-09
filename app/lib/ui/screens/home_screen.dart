@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/navidrome/cover_art_uri_builder.dart';
 import '../../domain/navidrome/api_failure.dart';
@@ -155,25 +156,29 @@ class _AlbumCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AspectRatio(aspectRatio: 1, child: _Artwork(cover: album.cover)),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          album.album.name,
-          style: AppTypography.body,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          album.album.artist ?? 'Unknown artist',
-          style: AppTypography.bodySub,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
+    return InkWell(
+      borderRadius: AppRadius.borderLg,
+      onTap: () => context.push('/album/${album.album.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(aspectRatio: 1, child: _Artwork(cover: album.cover)),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            album.album.name,
+            style: AppTypography.body,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            album.album.artist ?? 'Unknown artist',
+            style: AppTypography.bodySub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 }

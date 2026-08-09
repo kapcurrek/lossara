@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/connection/connection_screen.dart';
 import '../shell/app_shell.dart';
+import '../ui/screens/album_detail_screen.dart';
 import '../ui/screens/home_screen.dart';
 import '../ui/screens/library_screen.dart';
 import '../ui/screens/search_screen.dart';
@@ -27,7 +28,19 @@ final GoRouter appRouter = GoRouter(
       branches: [
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const HomeScreen(),
+              routes: [
+                // Album detail is nested in the Home branch so opening and
+                // leaving it preserves the Home grid state underneath.
+                GoRoute(
+                  path: 'album/:id',
+                  builder: (context, state) =>
+                      AlbumDetailScreen(albumId: state.pathParameters['id']!),
+                ),
+              ],
+            ),
           ],
         ),
         StatefulShellBranch(

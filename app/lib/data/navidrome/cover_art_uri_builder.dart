@@ -39,6 +39,13 @@ class CoverArtVariant {
     cacheLabel: 'home-512',
   );
 
+  /// The canonical Album-detail rendition: a 1024 px request cached as
+  /// `detail-1024` regardless of the header's rendered width or device density.
+  static const CoverArtVariant detail = CoverArtVariant._(
+    requestSize: 1024,
+    cacheLabel: 'detail-1024',
+  );
+
   /// Longest-edge size (px) requested from the server via `getCoverArt`.
   final int requestSize;
 
@@ -102,4 +109,9 @@ class CoverArtRef {
   /// Resolves this cover in the canonical Home rendition ([CoverArtVariant.home]).
   CoverArtImage resolveHome() =>
       _builder.resolve(_coverArtId, CoverArtVariant.home);
+
+  /// Resolves this cover in the canonical Album-detail rendition
+  /// ([CoverArtVariant.detail]).
+  CoverArtImage resolveDetail() =>
+      _builder.resolve(_coverArtId, CoverArtVariant.detail);
 }

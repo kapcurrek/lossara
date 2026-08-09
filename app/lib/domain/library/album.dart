@@ -13,6 +13,8 @@ class Album {
     this.coverArt,
     this.songCount,
     this.year,
+    this.genre,
+    this.durationSeconds,
   });
 
   /// Opaque album identifier. Always a string.
@@ -35,4 +37,10 @@ class Album {
 
   /// Release year, if known.
   final int? year;
+
+  /// Primary genre label, if the server provided one.
+  final String? genre;
+
+  /// Total album length in whole seconds, if the server provided it.
+  final int? durationSeconds;
 }

@@ -5,9 +5,27 @@ All notable changes to Lossara are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 2026-08-09
+## 2026-08-09 - Added album detail screen with tracklist
 
 ### Added
+
+- Album detail screen: opening a recently-added album now loads the real
+  album from Navidrome (`getAlbum`) and shows its artwork, title, artist, and
+  a metadata line (year, genre, track count, total duration) above the track
+  list. Each track row shows its number, title, a source-only quality tag, and
+  duration; long titles truncate rather than wrapping. Loading, empty, and
+  recoverable-error (with retry) states are all handled. The detail route is
+  nested in the Home branch, so returning preserves the Home grid state.
+  Artwork uses a dedicated 1024 px `detail-1024` cache variant. Tapping a
+  track does not attempt playback yet.
+- Track-row quality tags read source metadata only — never an output or
+  playback claim: lossless PCM shows bit depth and sample rate (e.g.
+  `FLAC · 24/96`), lossy formats show the bitrate (e.g. `MP3 320kbps`), and
+  1-bit Direct Stream sources are named by their DSD rate (e.g. `DSF128`).
+  Multichannel tracks additionally get a red surround badge next to the title
+  (6 channels → `5.1`, 8 → `7.1`); mono, stereo, and ambiguous channel counts
+  get no badge. The duration column is fixed-width so tags stay vertically
+  aligned across rows.
 
 - Home album artwork is now delivered through the Navidrome `getCoverArt`
   endpoint with a server-side `size` request instead of full-resolution
@@ -33,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cover-art cache keys, logs, and error messages never contain the
   authenticated URL, Subsonic token, salt, or password.
 
-## 2026-08-09
+## 2026-08-09 - Fixed "Test Connection" bug
 
 ### Fixed
 
