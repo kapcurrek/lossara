@@ -1,28 +1,33 @@
-// Widget test for the Lossara app shell.
+// Widget tests for the Lossara responsive navigation shell.
 //
-// Verifies that the root app renders the placeholder home screen with the
-// Lossara wordmark and its subtitle, and that it loads with the dark theme
-// and the configured Elms Sans font family.
+// Cover: theme/font, direct route addressability, active-destination changes
+// from each navigation form, and the layout switch across all three
+// breakpoint classes. No music data, API or secure-storage code exists yet.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:app/app.dart';
+import 'package:app/routing/app_router.dart';
+import 'package:app/ui/screens/home_screen.dart';
+import 'package:app/ui/screens/library_screen.dart';
+import 'package:app/ui/screens/search_screen.dart';
+import 'package:app/ui/screens/settings_screen.dart';
+
+/// Sets a fixed logical viewport size for a test and restores it afterwards.
+void _useLogicalSize(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
 
 void main() {
-  testWidgets('LossaraApp renders the placeholder home screen', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const LossaraApp());
+  // Reset the shared router to the initial location before each test so the
+  // global GoRouter never leaks navigation state between tests.
+  setUp(() => appRouter.go('/'));
 
-    expect(find.byType(LossaraApp), findsOneWidget);
-    expect(find.text('Lossara'), findsOneWidget);
-    expect(find.text('Your music, without compromise.'), findsOneWidget);
-  });
-
-  testWidgets('LossaraApp loads with dark mode and the Elms Sans font', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('loads with dark mode and the Elms Sans font', (tester) async {
     await tester.pumpWidget(const LossaraApp());
 
     final MaterialApp app = tester.widget(find.byType(MaterialApp));
@@ -30,5 +35,87 @@ void main() {
 
     expect(theme.brightness, Brightness.dark);
     expect(theme.textTheme.bodyLarge?.fontFamily, 'ElmsSans');
+  });
+
+  testWidgets('each route is directly addressable through go_router', (
+    tester,
+  ) async {
+    _useLogicalSize(tester, const Size(1200, 900));
+    await tester.pumpWidget(const LossaraApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    appRouter.go('/search');
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchScreen), findsOneWidget);
+
+    appRouter.go('/library');
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsOneWidget);
+
+    appRouter.go('/settings');
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('compact: bottom nav changes the active destination', (
+    tester,
+  ) async {
+    _useLogicalSize(tester, const Size(500, 900));
+    await tester.pumpWidget(const LossaraApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Search'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchScreen), findsOneWidget);
+  });
+
+  testWidgets('medium: icon rail changes the active destination', (
+    tester,
+  ) async {
+    _useLogicalSize(tester, const Size(800, 900));
+    await tester.pumpWidget(const LossaraApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.byIcon(Icons.library_music_outlined),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
+
+  testWidgets('expanded: full sidebar changes the active destination', (
+    tester,
+  ) async {
+    _useLogicalSize(tester, const Size(1200, 900));
+    await tester.pumpWidget(const LossaraApp());
+    await tester.pumpAndSettle();
+
+    // The sidebar wordmark is unique to the expanded layout.
+    expect(find.text('Lossara'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 }
