@@ -3,6 +3,7 @@ import 'package:app/data/navidrome/cover_art_uri_builder.dart';
 import 'package:app/data/navidrome/navidrome_api_client.dart';
 import 'package:app/domain/library/album.dart';
 import 'package:app/domain/library/album_detail.dart';
+import 'package:app/domain/library/search_results.dart';
 import 'package:app/domain/navidrome/api_failure.dart';
 
 /// Fake [NavidromeApiClient] for tests that need to replace the client without
@@ -56,6 +57,19 @@ class FakeNavidromeApiClient implements NavidromeApiClient {
   int? lastOffset;
   int albumListCount = 0;
 
+  /// Result of [search3] when [searchFailure] and [onSearch] are both unset.
+  SearchResults searchResults = SearchResults.empty;
+
+  /// When set, [search3] throws `ApiException(searchFailure)`.
+  ApiFailure? searchFailure;
+
+  /// Optional per-call override, letting a test control response timing/content
+  /// per query (used to exercise stale-response handling).
+  Future<SearchResults> Function(String query)? onSearch;
+
+  String? lastQuery;
+  int searchCount = 0;
+
   @override
   Future<ApiFailure?> ping(ConnectionCredentials credentials) async {
     pingCount++;
@@ -87,6 +101,22 @@ class FakeNavidromeApiClient implements NavidromeApiClient {
     final detail = album;
     if (detail == null) throw const ApiException(ApiFailure.notFound);
     return detail;
+  }
+
+  @override
+  Future<SearchResults> search3({
+    required String query,
+    int artistCount = 20,
+    int albumCount = 20,
+    int songCount = 20,
+  }) async {
+    searchCount++;
+    lastQuery = query;
+    final handler = onSearch;
+    if (handler != null) return handler(query);
+    final failure = searchFailure;
+    if (failure != null) throw ApiException(failure);
+    return searchResults;
   }
 
   @override

@@ -11,6 +11,8 @@ extension SongDtoMapper on SongDto {
   Song toDomain() => Song(
     id: id,
     title: title,
+    artist: artist,
+    coverArt: coverArt,
     trackNumber: track,
     discNumber: discNumber,
     durationSeconds: duration,

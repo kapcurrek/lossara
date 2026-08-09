@@ -5,6 +5,26 @@ All notable changes to Lossara are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-08-10 - Added library search
+
+### Added
+
+- Search screen: entering a query now searches the connected Navidrome library
+  (`search3`) and shows real matches grouped into Artists, Albums, and Tracks
+  sections. Input is debounced so typing does not fire a request per keystroke,
+  whitespace-only input sends nothing, and a slow response for an older query
+  can never overwrite the results of a newer one. The UI distinguishes five
+  honest states: empty query, searching, no results, a recoverable server
+  failure with retry, and populated results. Album rows open the existing album
+  detail screen; artist and track rows are display-only until their own screens
+  exist. Each result row shows artwork — artist image, album cover, or the
+  track's album cover — via a dedicated compact 256 px `search-256` cache
+  variant. Track rows mirror the album track list: the track's artist as the
+  subtitle, a red surround badge inline beside the title for multichannel
+  sources (4+ channels — 5.1/6.1/7.1, or `N.0` for 4- and 5-channel layouts),
+  and a source-format tag (e.g. `FLAC · 24/96`) on the right. The debounce
+  interval is provider-driven so it is deterministic under test.
+
 ## 2026-08-09 - Added album detail screen with tracklist
 
 ### Added

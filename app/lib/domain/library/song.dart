@@ -13,6 +13,8 @@ class Song {
   const Song({
     required this.id,
     required this.title,
+    this.artist,
+    this.coverArt,
     this.trackNumber,
     this.discNumber,
     this.durationSeconds,
@@ -28,6 +30,13 @@ class Song {
 
   /// Track title.
   final String title;
+
+  /// Track artist name, if the server provided one. Populated for search
+  /// results, where a track is shown outside its album context.
+  final String? artist;
+
+  /// Cover-art reference used to fetch the track's artwork, if present.
+  final String? coverArt;
 
   /// Position within its disc, if the server provided one.
   final int? trackNumber;

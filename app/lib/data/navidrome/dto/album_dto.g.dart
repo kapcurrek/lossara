@@ -27,6 +27,8 @@ AlbumDetailDto _$AlbumDetailDtoFromJson(Map<String, dynamic> json) =>
 SongDto _$SongDtoFromJson(Map<String, dynamic> json) => SongDto(
   id: json['id'] as String,
   title: json['title'] as String,
+  artist: json['artist'] as String?,
+  coverArt: json['coverArt'] as String?,
   track: (json['track'] as num?)?.toInt(),
   discNumber: (json['discNumber'] as num?)?.toInt(),
   duration: (json['duration'] as num?)?.toInt(),
