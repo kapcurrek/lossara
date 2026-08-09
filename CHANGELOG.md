@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Single Navidrome API client (`NavidromeApiClient`) as the sole boundary for
+  all server requests. It is the only component that builds Subsonic
+  authentication parameters (a fresh per-request salt, derived token, and the
+  fixed client/version fields) and the only one that performs HTTP calls to
+  Navidrome.
+- Typed JSON DTOs for the Subsonic response envelope and the `getAlbumList2`
+  payload, with a mapping to a transport-agnostic `Album` domain model.
+  Identifiers are kept as strings and fields the server may omit remain
+  optional. DTO code is generated and reproducible via the documented build
+  command.
+- Reusable `ApiFailure` classification for API-layer errors, kept separate from
+  the connection screen's user-facing failures.
+
+### Changed
+
+- The connection "Test connection" flow now runs through the shared API client
+  instead of building its own request. Authentication and error handling live in
+  one place; the connection layer only translates API failures into its own
+  messages. No user-visible behavior changed.
+
+## 2026-08-09
+
+### Added
+
 - Navidrome connection setup: a first-run connection screen (reachable from
   Settings) to enter a server URL, username, and password, verify the server
   with a single "Test connection" action, and persist credentials in OS secure

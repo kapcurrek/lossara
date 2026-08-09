@@ -1,0 +1,205 @@
+// Named constructor parameters intentionally initialize private fields; Dart
+// forbids named initializing formals (`this._dio`), so an initializer list is
+// the only option and `prefer_initializing_formals` is a false positive here.
+// ignore_for_file: prefer_initializing_formals
+
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+
+import '../../domain/library/album.dart';
+import '../../domain/navidrome/api_failure.dart';
+import '../connection/connection_credentials.dart';
+import '../connection/connection_secure_store.dart';
+import '../connection/salt_generator.dart';
+import '../connection/subsonic_auth.dart';
+import 'album_mapper.dart';
+import 'dto/album_list2_dto.dart';
+import 'dto/subsonic_response_dto.dart';
+
+/// The single boundary through which the app talks to a Navidrome server.
+///
+/// Every Navidrome request goes through an implementation of this interface;
+/// no other code constructs Subsonic auth parameters or calls Dio for a
+/// Navidrome endpoint. A fake implementation can replace it in tests.
+abstract interface class NavidromeApiClient {
+  /// Verifies [credentials] against `/rest/ping`. Returns `null` on success,
+  /// or the mapped [ApiFailure] describing why the attempt failed. Used before
+  /// credentials are persisted, so the credentials are passed in rather than
+  /// read from storage.
+  Future<ApiFailure?> ping(ConnectionCredentials credentials);
+
+  /// Fetches albums via `getAlbumList2`, authenticating with the currently
+  /// stored credentials. Throws [ApiException] on any failure, including when
+  /// no credentials are stored.
+  Future<List<Album>> getAlbumList2({
+    required String type,
+    int size,
+    int offset,
+  });
+}
+
+/// [NavidromeApiClient] backed by Dio and the Subsonic token auth scheme.
+///
+/// This class is the only owner of Navidrome request construction: it builds
+/// `u`, a fresh per-request `s`, the derived `t`, `v`, `c`, and `f` for every
+/// call. A fresh salt is generated per request, so no two requests share a salt
+/// or token. Subsonic returns HTTP 200 even on auth failure, so success is read
+/// from `subsonic-response.status` / `error.code`, not the HTTP status.
+/// Credentials, tokens, salts, request URLs, and raw bodies never appear in
+/// logs, errors, or return values.
+class DioNavidromeApiClient implements NavidromeApiClient {
+  DioNavidromeApiClient({
+    required Dio dio,
+    required SaltGenerator saltGenerator,
+    required ConnectionStore store,
+  }) : _dio = dio,
+       _saltGenerator = saltGenerator,
+       _store = store;
+
+  final Dio _dio;
+  final SaltGenerator _saltGenerator;
+  final ConnectionStore _store;
+
+  static const String _apiVersion = '1.16.1';
+  static const String _clientName = 'Lossara';
+
+  @override
+  Future<ApiFailure?> ping(ConnectionCredentials credentials) async {
+    try {
+      await _get('/rest/ping', credentials);
+      return null;
+    } on ApiException catch (error) {
+      return error.failure;
+    }
+  }
+
+  @override
+  Future<List<Album>> getAlbumList2({
+    required String type,
+    int size = 20,
+    int offset = 0,
+  }) async {
+    final credentials = await _store.read();
+    if (credentials == null) {
+      throw const ApiException(ApiFailure.unauthorized);
+    }
+
+    final response = await _get(
+      '/rest/getAlbumList2',
+      credentials,
+      query: <String, String>{
+        'type': type,
+        'size': '$size',
+        'offset': '$offset',
+      },
+    );
+
+    final payload = response['albumList2'];
+    if (payload is! Map) throw const ApiException(ApiFailure.malformedResponse);
+
+    try {
+      final dto = AlbumList2Dto.fromJson(_stringKeyed(payload));
+      return mapAlbumList2(dto);
+    } catch (_) {
+      throw const ApiException(ApiFailure.malformedResponse);
+    }
+  }
+
+  /// Performs an authenticated GET and returns the decoded `subsonic-response`
+  /// map on success. Throws [ApiException] on transport failure, a malformed
+  /// body, or a non-`ok` Subsonic status.
+  Future<Map<String, dynamic>> _get(
+    String path,
+    ConnectionCredentials credentials, {
+    Map<String, String> query = const {},
+  }) async {
+    final salt = _saltGenerator.nextSalt();
+    final token = SubsonicAuth.token(credentials.password, salt);
+
+    final Response<dynamic> response;
+    try {
+      response = await _dio.get<dynamic>(
+        '${credentials.serverUrl}$path',
+        queryParameters: <String, String>{
+          'u': credentials.username,
+          't': token,
+          's': salt,
+          'v': _apiVersion,
+          'c': _clientName,
+          'f': 'json',
+          ...query,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException(_mapTransportError(error));
+    }
+
+    final body = _asJsonMap(response.data);
+    if (body == null) throw const ApiException(ApiFailure.malformedResponse);
+
+    final envelope = body['subsonic-response'];
+    if (envelope is! Map) {
+      throw const ApiException(ApiFailure.malformedResponse);
+    }
+    final subMap = _stringKeyed(envelope);
+
+    final SubsonicResponseDto parsed;
+    try {
+      parsed = SubsonicResponseDto.fromJson(subMap);
+    } catch (_) {
+      throw const ApiException(ApiFailure.malformedResponse);
+    }
+
+    if (parsed.status == 'ok') return subMap;
+    throw ApiException(_mapProtocolError(parsed.error?.code));
+  }
+
+  /// Maps a Subsonic `error.code` (only reachable on a non-`ok` status).
+  ApiFailure _mapProtocolError(int? code) => switch (code) {
+    40 => ApiFailure.invalidCredentials,
+    41 => ApiFailure.unsupportedAuth,
+    50 => ApiFailure.unauthorized,
+    70 => ApiFailure.notFound,
+    _ => ApiFailure.unknown,
+  };
+
+  ApiFailure _mapTransportError(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+        return ApiFailure.timeout;
+      case DioExceptionType.connectionError:
+      case DioExceptionType.badCertificate:
+        return ApiFailure.network;
+      case DioExceptionType.badResponse:
+        final statusCode = error.response?.statusCode;
+        if (statusCode == 401 || statusCode == 403) {
+          return ApiFailure.unauthorized;
+        }
+        if (statusCode == 404) return ApiFailure.notFound;
+        return ApiFailure.network;
+      case DioExceptionType.cancel:
+      case DioExceptionType.unknown:
+        return ApiFailure.unknown;
+    }
+  }
+
+  Map<String, dynamic>? _asJsonMap(dynamic data) {
+    if (data is Map) return _stringKeyed(data);
+    if (data is String) {
+      try {
+        final decoded = jsonDecode(data);
+        if (decoded is Map) return _stringKeyed(decoded);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  Map<String, dynamic> _stringKeyed(Map<dynamic, dynamic> map) =>
+      map.map((key, value) => MapEntry(key.toString(), value));
+}
