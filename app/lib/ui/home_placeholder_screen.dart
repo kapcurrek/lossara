@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/theme.dart';
 
 /// Intentionally minimal placeholder home screen for the app shell.
 ///
 /// No navigation, audio logic, API calls or feature UI — just the Lossara
-/// wordmark and a short subtitle on a graphite background.
+/// wordmark and a short subtitle on a graphite background. Built entirely from
+/// the Lossara design token layer.
 class HomePlaceholderScreen extends StatelessWidget {
   const HomePlaceholderScreen({super.key});
 
@@ -17,22 +18,11 @@ class HomePlaceholderScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Lossara',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 8),
+            Text('Lossara', style: AppTypography.display),
+            SizedBox(height: AppSpacing.sm),
             Text(
               'Your music, without compromise.',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySub,
             ),
           ],
         ),
