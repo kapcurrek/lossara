@@ -54,17 +54,28 @@ class ConnectFormController extends Notifier<ConnectFormState> {
   /// persistence happens inside the repository only on success.
   Future<bool> submit(ConnectionCredentials credentials) async {
     state = state.copyWith(submitting: true, clearFailure: true);
-    final result = await ref
-        .read(connectionControllerProvider.notifier)
-        .connect(credentials);
+    try {
+      final result = await ref
+          .read(connectionControllerProvider.notifier)
+          .connect(credentials);
 
-    switch (result) {
-      case ConnectSuccess():
-        state = state.copyWith(submitting: false, clearFailure: true);
-        return true;
-      case ConnectFailed(:final failure):
-        state = state.copyWith(submitting: false, failure: failure);
-        return false;
+      switch (result) {
+        case ConnectSuccess():
+          state = state.copyWith(clearFailure: true);
+          return true;
+        case ConnectFailed(:final failure):
+          state = state.copyWith(failure: failure);
+          return false;
+      }
+    } catch (_) {
+      // Any unexpected error (e.g. a secure-storage platform failure) must
+      // surface as a visible failure rather than leaving the form stuck in
+      // the submitting state. Details are deliberately not logged.
+      state = state.copyWith(failure: ConnectionFailure.unknown);
+      return false;
+    } finally {
+      // Guarantees the spinner always resolves, whatever the outcome.
+      state = state.copyWith(submitting: false);
     }
   }
 }

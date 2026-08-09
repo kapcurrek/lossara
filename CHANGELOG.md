@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2026-08-09
 
+### Fixed
+
+- Connection setup no longer hangs on "Test connection": the form now always
+  resolves to the Home route on success or a visible error message, instead of
+  leaving the button stuck in an infinite loading state when an unexpected
+  error occurs during the connect flow.
+- Credential storage on the sandboxed macOS app: added the
+  `keychain-access-groups` entitlement so `flutter_secure_storage` can write to
+  and read from the Keychain (writes previously failed with
+  `errSecMissingEntitlement`). Building the macOS app now requires development
+  signing. See ADR-003.
+
+## 2026-08-09
+
 ### Added
 
 - Single Navidrome API client (`NavidromeApiClient`) as the sole boundary for
