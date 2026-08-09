@@ -43,9 +43,19 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   crypto: ^3.0.6
 
+  # Navidrome API client and DTO boundary (§ 2.2): JSON serialization
+  # annotations for the generated Subsonic DTOs.
+  json_annotation: ^4.12.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+  # Code generation for the Subsonic DTOs (§ 2.2). The generated `*.g.dart`
+  # files are committed and reproduced with:
+  #   dart run build_runner build --delete-conflicting-outputs
+  build_runner: ^2.4.13
+  json_serializable: ^6.9.0
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

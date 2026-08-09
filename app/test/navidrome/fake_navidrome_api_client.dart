@@ -1,0 +1,55 @@
+import 'package:app/data/connection/connection_credentials.dart';
+import 'package:app/data/navidrome/navidrome_api_client.dart';
+import 'package:app/domain/library/album.dart';
+import 'package:app/domain/navidrome/api_failure.dart';
+
+/// Fake [NavidromeApiClient] for tests that need to replace the client without
+/// any real HTTP. Ping returns a preset [ApiFailure] (or `null`); album fetches
+/// return a preset list or throw a preset [ApiFailure]. Calls are recorded so
+/// tests can assert delegation.
+class FakeNavidromeApiClient implements NavidromeApiClient {
+  FakeNavidromeApiClient({
+    this.pingFailure,
+    this.albums = const [],
+    this.albumListFailure,
+  });
+
+  /// Result of [ping]; `null` means success.
+  ApiFailure? pingFailure;
+
+  /// Result of [getAlbumList2] when [albumListFailure] is `null`.
+  List<Album> albums;
+
+  /// When set, [getAlbumList2] throws `ApiException(albumListFailure)`.
+  ApiFailure? albumListFailure;
+
+  ConnectionCredentials? lastPingCredentials;
+  int pingCount = 0;
+
+  String? lastType;
+  int? lastSize;
+  int? lastOffset;
+  int albumListCount = 0;
+
+  @override
+  Future<ApiFailure?> ping(ConnectionCredentials credentials) async {
+    pingCount++;
+    lastPingCredentials = credentials;
+    return pingFailure;
+  }
+
+  @override
+  Future<List<Album>> getAlbumList2({
+    required String type,
+    int size = 20,
+    int offset = 0,
+  }) async {
+    albumListCount++;
+    lastType = type;
+    lastSize = size;
+    lastOffset = offset;
+    final failure = albumListFailure;
+    if (failure != null) throw ApiException(failure);
+    return albums;
+  }
+}
