@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../../domain/library/album.dart';
+import '../../domain/library/album_detail.dart';
 import '../../domain/navidrome/api_failure.dart';
 import '../connection/connection_credentials.dart';
 import '../connection/connection_secure_store.dart';
@@ -15,8 +16,10 @@ import '../connection/salt_generator.dart';
 import '../connection/subsonic_auth.dart';
 import 'album_mapper.dart';
 import 'cover_art_uri_builder.dart';
+import 'dto/album_dto.dart';
 import 'dto/album_list2_dto.dart';
 import 'dto/subsonic_response_dto.dart';
+import 'song_mapper.dart';
 
 /// The single boundary through which the app talks to a Navidrome server.
 ///
@@ -38,6 +41,12 @@ abstract interface class NavidromeApiClient {
     int size,
     int offset,
   });
+
+  /// Fetches a single album and its tracks via `getAlbum`, authenticating with
+  /// the currently stored credentials. Throws [ApiException] on any failure,
+  /// including [ApiFailure.notFound] for an unknown [id] and
+  /// [ApiFailure.unauthorized] when no credentials are stored.
+  Future<AlbumDetail> getAlbum(String id);
 
   /// Builds a [CoverArtUriBuilder] bound to the currently stored credentials, or
   /// `null` when none are stored. Reads credentials once and captures a single
@@ -108,6 +117,30 @@ class DioNavidromeApiClient implements NavidromeApiClient {
     try {
       final dto = AlbumList2Dto.fromJson(_stringKeyed(payload));
       return mapAlbumList2(dto);
+    } catch (_) {
+      throw const ApiException(ApiFailure.malformedResponse);
+    }
+  }
+
+  @override
+  Future<AlbumDetail> getAlbum(String id) async {
+    final credentials = await _store.read();
+    if (credentials == null) {
+      throw const ApiException(ApiFailure.unauthorized);
+    }
+
+    final response = await _get(
+      '/rest/getAlbum',
+      credentials,
+      query: <String, String>{'id': id},
+    );
+
+    final payload = response['album'];
+    if (payload is! Map) throw const ApiException(ApiFailure.malformedResponse);
+
+    try {
+      final dto = AlbumDetailDto.fromJson(_stringKeyed(payload));
+      return dto.toDomain();
     } catch (_) {
       throw const ApiException(ApiFailure.malformedResponse);
     }

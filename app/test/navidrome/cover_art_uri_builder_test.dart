@@ -44,6 +44,24 @@ void main() {
     expect(uri.query.contains('a+b%2Fc'), isTrue);
   });
 
+  test('requests the detail variant at size 1024 with its own cache key', () {
+    final image = builder.resolve('cover-1', CoverArtVariant.detail);
+
+    expect(image.url.queryParameters['id'], 'cover-1');
+    expect(image.url.queryParameters['size'], '1024');
+    expect(
+      image.cacheKey,
+      'https://navidrome.test:cover-art:cover-1:detail-1024',
+    );
+  });
+
+  test('home and detail renditions never share a cache key', () {
+    final home = builder.resolve('cover-1', CoverArtVariant.home);
+    final detail = builder.resolve('cover-1', CoverArtVariant.detail);
+
+    expect(home.cacheKey, isNot(detail.cacheKey));
+  });
+
   test('builds the exact canonical home cache key', () {
     final image = builder.resolve('cover-1', CoverArtVariant.home);
 

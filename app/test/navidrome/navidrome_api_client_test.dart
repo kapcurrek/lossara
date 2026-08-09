@@ -23,6 +23,11 @@ Map<String, dynamic> albumList2Ok(List<Map<String, dynamic>> albums) => {
   },
 };
 
+/// A successful `getAlbum` body carrying the [album] object.
+Map<String, dynamic> getAlbumOk(Map<String, dynamic> album) => {
+  'subsonic-response': {'status': 'ok', 'version': '1.16.1', 'album': album},
+};
+
 /// Builds a client whose Dio uses [handler] as its transport, with an optional
 /// pre-populated credential store and deterministic salt source.
 ({
@@ -275,6 +280,116 @@ void main() {
 
       await expectLater(
         built.client.getAlbumList2(type: 'newest'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.failure,
+            'failure',
+            ApiFailure.malformedResponse,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('getAlbum', () {
+    test('maps a successful response to a domain album with tracks', () async {
+      final built = _build(
+        (_) => jsonResponse(
+          getAlbumOk({
+            'id': 'al-1',
+            'name': 'Nightfall',
+            'artist': 'Someone',
+            'coverArt': 'co-1',
+            'songCount': 2,
+            'duration': 500,
+            'year': 2021,
+            'genre': 'Ambient',
+            'song': [
+              {
+                'id': 's-1',
+                'title': 'First',
+                'track': 1,
+                'duration': 247,
+                'suffix': 'flac',
+                'bitDepth': 24,
+                'samplingRate': 96000,
+              },
+              // Nullable fields omitted — must still map.
+              {'id': 's-2', 'title': 'Second'},
+            ],
+          }),
+        ),
+        stored: _credentials,
+      );
+
+      final detail = await built.client.getAlbum('al-1');
+
+      expect(detail.album.id, 'al-1');
+      expect(detail.album.name, 'Nightfall');
+      expect(detail.album.genre, 'Ambient');
+      expect(detail.album.durationSeconds, 500);
+      expect(detail.songs, hasLength(2));
+      expect(detail.songs[0].suffix, 'flac');
+      expect(detail.songs[0].bitDepth, 24);
+      expect(detail.songs[1].trackNumber, isNull);
+    });
+
+    test('sends the album id and hits the getAlbum path', () async {
+      final built = _build(
+        (_) =>
+            jsonResponse(getAlbumOk({'id': 'al-1', 'name': 'X', 'song': []})),
+        stored: _credentials,
+      );
+
+      await built.client.getAlbum('al-1');
+
+      final request = built.adapter.requests.single;
+      expect(request.uri.path, '/rest/getAlbum');
+      expect(request.uri.queryParameters['id'], 'al-1');
+    });
+
+    test('throws unauthorized when no credentials are stored', () async {
+      final built = _build((_) => jsonResponse(getAlbumOk({})));
+
+      await expectLater(
+        built.client.getAlbum('al-1'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.failure,
+            'failure',
+            ApiFailure.unauthorized,
+          ),
+        ),
+      );
+      expect(built.adapter.requests, isEmpty);
+    });
+
+    test('maps a not-found protocol error (code 70) to notFound', () async {
+      final built = _build(
+        (_) => jsonResponse(subsonicError(70)),
+        stored: _credentials,
+      );
+
+      await expectLater(
+        built.client.getAlbum('missing'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.failure,
+            'failure',
+            ApiFailure.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('maps a missing album payload to malformedResponse', () async {
+      final built = _build(
+        (_) => jsonResponse(subsonicOk()), // ok status, no album object
+        stored: _credentials,
+      );
+
+      await expectLater(
+        built.client.getAlbum('al-1'),
         throwsA(
           isA<ApiException>().having(
             (e) => e.failure,

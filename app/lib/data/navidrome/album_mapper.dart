@@ -14,6 +14,8 @@ extension AlbumDtoMapper on AlbumDto {
     coverArt: coverArt,
     songCount: songCount,
     year: year,
+    genre: genre,
+    durationSeconds: duration,
   );
 }
 

@@ -2,6 +2,7 @@ import 'package:app/data/connection/connection_credentials.dart';
 import 'package:app/data/navidrome/cover_art_uri_builder.dart';
 import 'package:app/data/navidrome/navidrome_api_client.dart';
 import 'package:app/domain/library/album.dart';
+import 'package:app/domain/library/album_detail.dart';
 import 'package:app/domain/navidrome/api_failure.dart';
 
 /// Fake [NavidromeApiClient] for tests that need to replace the client without
@@ -33,6 +34,15 @@ class FakeNavidromeApiClient implements NavidromeApiClient {
 
   /// When set, [getAlbumList2] throws `ApiException(albumListFailure)`.
   ApiFailure? albumListFailure;
+
+  /// Result of [getAlbum] when [albumFailure] is `null`.
+  AlbumDetail? album;
+
+  /// When set, [getAlbum] throws `ApiException(albumFailure)`.
+  ApiFailure? albumFailure;
+
+  String? lastAlbumId;
+  int albumCount = 0;
 
   /// Result of [coverArtUriBuilder]; `null` simulates no stored connection.
   CoverArtUriBuilder? coverArt;
@@ -66,6 +76,17 @@ class FakeNavidromeApiClient implements NavidromeApiClient {
     final failure = albumListFailure;
     if (failure != null) throw ApiException(failure);
     return albums;
+  }
+
+  @override
+  Future<AlbumDetail> getAlbum(String id) async {
+    albumCount++;
+    lastAlbumId = id;
+    final failure = albumFailure;
+    if (failure != null) throw ApiException(failure);
+    final detail = album;
+    if (detail == null) throw const ApiException(ApiFailure.notFound);
+    return detail;
   }
 
   @override

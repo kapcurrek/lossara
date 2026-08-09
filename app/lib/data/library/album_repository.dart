@@ -4,6 +4,7 @@
 // ignore_for_file: prefer_initializing_formals
 
 import '../../domain/library/album.dart';
+import '../../domain/library/album_detail.dart';
 import '../navidrome/cover_art_uri_builder.dart';
 import '../navidrome/navidrome_api_client.dart';
 
@@ -22,6 +23,12 @@ class AlbumRepository {
   /// failure (see [NavidromeApiClient.getAlbumList2]).
   Future<List<Album>> recentlyAdded({int size = 24}) {
     return _client.getAlbumList2(type: 'newest', size: size);
+  }
+
+  /// A single album with its tracks. Throws [ApiException] on any failure (see
+  /// [NavidromeApiClient.getAlbum]).
+  Future<AlbumDetail> albumDetail(String id) {
+    return _client.getAlbum(id);
   }
 
   /// A cover-art URL builder bound to the current credentials, or `null` when
