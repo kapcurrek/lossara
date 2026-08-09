@@ -46,6 +46,14 @@ class CoverArtVariant {
     cacheLabel: 'detail-1024',
   );
 
+  /// The canonical search-result thumbnail rendition: a 256 px request cached as
+  /// `search-256`. Result rows are small, so a compact request keeps artwork
+  /// light while staying crisp on high-density displays.
+  static const CoverArtVariant search = CoverArtVariant._(
+    requestSize: 256,
+    cacheLabel: 'search-256',
+  );
+
   /// Longest-edge size (px) requested from the server via `getCoverArt`.
   final int requestSize;
 
@@ -114,4 +122,9 @@ class CoverArtRef {
   /// ([CoverArtVariant.detail]).
   CoverArtImage resolveDetail() =>
       _builder.resolve(_coverArtId, CoverArtVariant.detail);
+
+  /// Resolves this cover in the canonical search-thumbnail rendition
+  /// ([CoverArtVariant.search]).
+  CoverArtImage resolveSearch() =>
+      _builder.resolve(_coverArtId, CoverArtVariant.search);
 }

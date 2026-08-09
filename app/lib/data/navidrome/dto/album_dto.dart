@@ -56,6 +56,8 @@ class SongDto {
   const SongDto({
     required this.id,
     required this.title,
+    this.artist,
+    this.coverArt,
     this.track,
     this.discNumber,
     this.duration,
@@ -71,6 +73,16 @@ class SongDto {
 
   final String id;
   final String title;
+
+  /// Track artist, if reported. Present on `search3` song entries, where a
+  /// track is shown outside its album context; album-detail tracks share the
+  /// album artist and may omit it.
+  final String? artist;
+
+  /// Cover-art reference for the track, if reported. On `search3` entries this
+  /// is the track's album art, used for the result thumbnail.
+  final String? coverArt;
+
   final int? track;
   final int? discNumber;
   final int? duration;

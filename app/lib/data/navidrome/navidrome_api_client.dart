@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 
 import '../../domain/library/album.dart';
 import '../../domain/library/album_detail.dart';
+import '../../domain/library/search_results.dart';
 import '../../domain/navidrome/api_failure.dart';
 import '../connection/connection_credentials.dart';
 import '../connection/connection_secure_store.dart';
@@ -18,7 +19,9 @@ import 'album_mapper.dart';
 import 'cover_art_uri_builder.dart';
 import 'dto/album_dto.dart';
 import 'dto/album_list2_dto.dart';
+import 'dto/search_result3_dto.dart';
 import 'dto/subsonic_response_dto.dart';
+import 'search_result_mapper.dart';
 import 'song_mapper.dart';
 
 /// The single boundary through which the app talks to a Navidrome server.
@@ -47,6 +50,18 @@ abstract interface class NavidromeApiClient {
   /// including [ApiFailure.notFound] for an unknown [id] and
   /// [ApiFailure.unauthorized] when no credentials are stored.
   Future<AlbumDetail> getAlbum(String id);
+
+  /// Searches artists, albums, and tracks via `search3`, authenticating with the
+  /// currently stored credentials. [query] is untrusted external input; it is
+  /// passed as a query parameter and encoded by the transport, never
+  /// concatenated into the URL. Throws [ApiException] on any failure, including
+  /// [ApiFailure.unauthorized] when no credentials are stored.
+  Future<SearchResults> search3({
+    required String query,
+    int artistCount,
+    int albumCount,
+    int songCount,
+  });
 
   /// Builds a [CoverArtUriBuilder] bound to the currently stored credentials, or
   /// `null` when none are stored. Reads credentials once and captures a single
@@ -141,6 +156,44 @@ class DioNavidromeApiClient implements NavidromeApiClient {
     try {
       final dto = AlbumDetailDto.fromJson(_stringKeyed(payload));
       return dto.toDomain();
+    } catch (_) {
+      throw const ApiException(ApiFailure.malformedResponse);
+    }
+  }
+
+  @override
+  Future<SearchResults> search3({
+    required String query,
+    int artistCount = 20,
+    int albumCount = 20,
+    int songCount = 20,
+  }) async {
+    final credentials = await _store.read();
+    if (credentials == null) {
+      throw const ApiException(ApiFailure.unauthorized);
+    }
+
+    final response = await _get(
+      '/rest/search3',
+      credentials,
+      query: <String, String>{
+        'query': query,
+        'artistCount': '$artistCount',
+        'albumCount': '$albumCount',
+        'songCount': '$songCount',
+      },
+    );
+
+    final payload = response['searchResult3'];
+    // An `ok` response with no `searchResult3` (or an empty object) means the
+    // query simply matched nothing — that is a successful empty result, not a
+    // malformed body.
+    if (payload == null) return SearchResults.empty;
+    if (payload is! Map) throw const ApiException(ApiFailure.malformedResponse);
+
+    try {
+      final dto = SearchResult3Dto.fromJson(_stringKeyed(payload));
+      return mapSearchResult3(dto);
     } catch (_) {
       throw const ApiException(ApiFailure.malformedResponse);
     }
