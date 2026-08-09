@@ -47,6 +47,11 @@ dependencies:
   # annotations for the generated Subsonic DTOs.
   json_annotation: ^4.12.0
 
+  # Home artwork delivery (§ 3.1): disk-cached cover art with loading
+  # placeholder, error fallback, explicit cache keys, and controlled decode
+  # dimensions. Default cache retention is used (30-day stale / 200 objects).
+  cached_network_image: ^3.4.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

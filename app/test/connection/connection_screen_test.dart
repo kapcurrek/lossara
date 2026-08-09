@@ -3,6 +3,8 @@ import 'package:app/data/connection/connection_repository.dart';
 import 'package:app/domain/connection/connection_failure.dart';
 import 'package:app/domain/connection/connection_status.dart';
 import 'package:app/features/connection/connection_providers.dart';
+import 'package:app/features/home/home_album.dart';
+import 'package:app/features/home/home_controller.dart';
 import 'package:app/routing/app_router.dart';
 import 'package:app/ui/screens/home_screen.dart';
 import 'package:flutter/material.dart';
@@ -24,7 +26,12 @@ Future<void> _pumpConnectScreen(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [connectionRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        connectionRepositoryProvider.overrideWithValue(repository),
+        // Home is reachable after a successful connect; stub its albums so the
+        // route renders without a real network request.
+        recentAlbumsProvider.overrideWith((ref) async => const <HomeAlbum>[]),
+      ],
       child: const LossaraApp(),
     ),
   );

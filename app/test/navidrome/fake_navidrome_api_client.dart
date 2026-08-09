@@ -1,4 +1,5 @@
 import 'package:app/data/connection/connection_credentials.dart';
+import 'package:app/data/navidrome/cover_art_uri_builder.dart';
 import 'package:app/data/navidrome/navidrome_api_client.dart';
 import 'package:app/domain/library/album.dart';
 import 'package:app/domain/navidrome/api_failure.dart';
@@ -12,6 +13,16 @@ class FakeNavidromeApiClient implements NavidromeApiClient {
     this.pingFailure,
     this.albums = const [],
     this.albumListFailure,
+    this.coverArt = const CoverArtUriBuilder(
+      serverUrl: 'https://navidrome.test',
+      authQuery: {
+        'u': 'tester',
+        't': 'token',
+        's': 'salt',
+        'v': '1.16.1',
+        'c': 'Lossara',
+      },
+    ),
   });
 
   /// Result of [ping]; `null` means success.
@@ -22,6 +33,10 @@ class FakeNavidromeApiClient implements NavidromeApiClient {
 
   /// When set, [getAlbumList2] throws `ApiException(albumListFailure)`.
   ApiFailure? albumListFailure;
+
+  /// Result of [coverArtUriBuilder]; `null` simulates no stored connection.
+  CoverArtUriBuilder? coverArt;
+  int coverArtBuilderCount = 0;
 
   ConnectionCredentials? lastPingCredentials;
   int pingCount = 0;
@@ -51,5 +66,11 @@ class FakeNavidromeApiClient implements NavidromeApiClient {
     final failure = albumListFailure;
     if (failure != null) throw ApiException(failure);
     return albums;
+  }
+
+  @override
+  Future<CoverArtUriBuilder?> coverArtUriBuilder() async {
+    coverArtBuilderCount++;
+    return coverArt;
   }
 }

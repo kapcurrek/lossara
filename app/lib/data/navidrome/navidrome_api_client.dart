@@ -14,6 +14,7 @@ import '../connection/connection_secure_store.dart';
 import '../connection/salt_generator.dart';
 import '../connection/subsonic_auth.dart';
 import 'album_mapper.dart';
+import 'cover_art_uri_builder.dart';
 import 'dto/album_list2_dto.dart';
 import 'dto/subsonic_response_dto.dart';
 
@@ -37,6 +38,12 @@ abstract interface class NavidromeApiClient {
     int size,
     int offset,
   });
+
+  /// Builds a [CoverArtUriBuilder] bound to the currently stored credentials, or
+  /// `null` when none are stored. Reads credentials once and captures a single
+  /// auth context, so a batch of cover URLs shares one salt/token and stays
+  /// stable across widget rebuilds.
+  Future<CoverArtUriBuilder?> coverArtUriBuilder();
 }
 
 /// [NavidromeApiClient] backed by Dio and the Subsonic token auth scheme.
@@ -106,6 +113,34 @@ class DioNavidromeApiClient implements NavidromeApiClient {
     }
   }
 
+  @override
+  Future<CoverArtUriBuilder?> coverArtUriBuilder() async {
+    final credentials = await _store.read();
+    if (credentials == null) return null;
+
+    final salt = _saltGenerator.nextSalt();
+    return CoverArtUriBuilder(
+      serverUrl: credentials.serverUrl,
+      authQuery: _authQuery(credentials, salt),
+    );
+  }
+
+  /// The shared Subsonic auth parameters (`u`, `t`, `s`, `v`, `c`) for a single
+  /// request or cover-art batch. `f` is added only by JSON endpoints; binary
+  /// endpoints such as `getCoverArt` omit it.
+  Map<String, String> _authQuery(
+    ConnectionCredentials credentials,
+    String salt,
+  ) {
+    return <String, String>{
+      'u': credentials.username,
+      't': SubsonicAuth.token(credentials.password, salt),
+      's': salt,
+      'v': _apiVersion,
+      'c': _clientName,
+    };
+  }
+
   /// Performs an authenticated GET and returns the decoded `subsonic-response`
   /// map on success. Throws [ApiException] on transport failure, a malformed
   /// body, or a non-`ok` Subsonic status.
@@ -115,18 +150,13 @@ class DioNavidromeApiClient implements NavidromeApiClient {
     Map<String, String> query = const {},
   }) async {
     final salt = _saltGenerator.nextSalt();
-    final token = SubsonicAuth.token(credentials.password, salt);
 
     final Response<dynamic> response;
     try {
       response = await _dio.get<dynamic>(
         '${credentials.serverUrl}$path',
         queryParameters: <String, String>{
-          'u': credentials.username,
-          't': token,
-          's': salt,
-          'v': _apiVersion,
-          'c': _clientName,
+          ..._authQuery(credentials, salt),
           'f': 'json',
           ...query,
         },
