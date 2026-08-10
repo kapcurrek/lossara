@@ -23,6 +23,7 @@ import 'dto/search_result3_dto.dart';
 import 'dto/subsonic_response_dto.dart';
 import 'search_result_mapper.dart';
 import 'song_mapper.dart';
+import 'stream_uri_builder.dart';
 
 /// The single boundary through which the app talks to a Navidrome server.
 ///
@@ -68,6 +69,12 @@ abstract interface class NavidromeApiClient {
   /// auth context, so a batch of cover URLs shares one salt/token and stays
   /// stable across widget rebuilds.
   Future<CoverArtUriBuilder?> coverArtUriBuilder();
+
+  /// Builds a [StreamUriBuilder] bound to the currently stored credentials, or
+  /// `null` when none are stored. Captures a single auth context for one
+  /// playback session so the audio adapter receives a ready-to-play `stream`
+  /// URL without constructing Subsonic auth parameters itself.
+  Future<StreamUriBuilder?> streamUriBuilder();
 }
 
 /// [NavidromeApiClient] backed by Dio and the Subsonic token auth scheme.
@@ -206,6 +213,18 @@ class DioNavidromeApiClient implements NavidromeApiClient {
 
     final salt = _saltGenerator.nextSalt();
     return CoverArtUriBuilder(
+      serverUrl: credentials.serverUrl,
+      authQuery: _authQuery(credentials, salt),
+    );
+  }
+
+  @override
+  Future<StreamUriBuilder?> streamUriBuilder() async {
+    final credentials = await _store.read();
+    if (credentials == null) return null;
+
+    final salt = _saltGenerator.nextSalt();
+    return StreamUriBuilder(
       serverUrl: credentials.serverUrl,
       authQuery: _authQuery(credentials, salt),
     );

@@ -5,6 +5,24 @@ All notable changes to Lossara are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-08-10 - macOS audio playback proof of concept
+
+### Added
+
+- Audio playback foundation (§ 4.1): a narrow, platform-agnostic Dart
+  `AudioPlayerContract` with an explicit observed lifecycle (loading, ready,
+  playing, paused, stopped, completed, failed) and a project-owned `AudioFailure`
+  type. A native macOS adapter implemented with AVFoundation sits behind the
+  contract over Flutter method/event channels and reports only observed state —
+  it makes no output-quality claim. The data layer gains a `StreamUriBuilder`
+  that produces authenticated Subsonic `stream` URLs with no transcoding
+  parameters (original file preferred), mirroring the cover-art builder. A
+  developer-only proof-of-concept route (`/dev/playback-poc`, outside the
+  navigation shell) streams one real track by id and shows its live lifecycle,
+  proving play/pause/resume/stop/complete on macOS. A fake contract and unit
+  tests cover URL construction, delegation, and lifecycle relay. See
+  `ADR-004-macos-audio-playback-avfoundation.md`.
+
 ## 2026-08-10 - Added library search
 
 ### Added

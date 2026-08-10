@@ -10,6 +10,10 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
+    AudioPlayerChannel.register(
+      with: flutterViewController.registrar(forPlugin: "AudioPlayerChannel")
+    )
+
     super.awakeFromNib()
   }
 }
