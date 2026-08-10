@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +35,20 @@ class SettingsScreen extends ConsumerWidget {
                   _ => const Center(child: CircularProgressIndicator()),
                 },
               ),
+              // TEMPORARY (§ 4.1): debug-only entry point to the playback
+              // proof-of-concept. Debug builds only. Remove when § 4.2 ships a
+              // real player surface.
+              if (kDebugMode)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => context.go('/dev/playback-poc'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textMuted,
+                    ),
+                    child: const Text('Playback proof-of-concept (dev)'),
+                  ),
+                ),
             ],
           ),
         ),

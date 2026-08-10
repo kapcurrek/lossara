@@ -5,6 +5,7 @@ import '../shell/app_shell.dart';
 import '../ui/screens/album_detail_screen.dart';
 import '../ui/screens/home_screen.dart';
 import '../ui/screens/library_screen.dart';
+import '../ui/screens/playback_poc_screen.dart';
 import '../ui/screens/search_screen.dart';
 import '../ui/screens/settings_screen.dart';
 
@@ -21,6 +22,13 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/connect',
       builder: (context, state) => const ConnectionScreen(),
+    ),
+    // Developer-only playback proof-of-concept (§ 4.1). Not surfaced in the
+    // navigation shell; reachable directly at /dev/playback-poc for smoke
+    // testing the native macOS audio path.
+    GoRoute(
+      path: '/dev/playback-poc',
+      builder: (context, state) => const PlaybackPocScreen(),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
